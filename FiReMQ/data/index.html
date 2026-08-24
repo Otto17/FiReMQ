@@ -476,13 +476,75 @@
         <!-- PowerShell команды -->
         <div class="cheatsheet-panel" id="cheat-tab-powershell">
           <div class="cheatsheet-list">
+			<div class="cheat-row">
+              <button type="button" class="cheat-insert-btn">⮕</button>
+              <div class="cheat-cmd"><code># Узнать ID ломаного AmmyAdmin
+$path = "C:\ProgramData\Ammyy\Id"
+
+if (Test-Path $path) {
+    Get-ChildItem -Path $path -File | Sort-Object LastWriteTime -Descending | Format-Table Name, LastWriteTime
+} else {
+    Write-Host "Папка не найдена: $path" -ForegroundColor Red
+}</code></div>
+              <div class="cheat-desc">Узнать ID ломаного AmmyAdmin на удалённом ПК (c официальной версией скрипт работать НЕ будет).</div>
+            </div>
+			<div class="cheat-row">
+              <button type="button" class="cheat-insert-btn">⮕</button>
+              <div class="cheat-cmd"><code># Узнать ID AnyDesk
+if (Test-Path "C:\ProgramData\AnyDesk\system.conf") { 
+    Get-Content "C:\ProgramData\AnyDesk\system.conf" | 
+        Select-String "^ad\.anynet\.id=" | 
+        ForEach-Object { "AnyDesk ID: $(($_ -split '=')[1].Trim())" } 
+} else { 
+    "Конфиг не найден." 
+}
+</code></div>
+              <div class="cheat-desc">Узнать ID AnyDesk на удалённом ПК.</div>
+            </div>
+			<div class="cheat-row">
+              <button type="button" class="cheat-insert-btn">⮕</button>
+              <div class="cheat-cmd"><code># Остановка процессов
+Stop-Service -Name "AdobeARMservice" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "AdobeARM", "AcroRdr32", "Acrobat", "RdrServicesUpdater*" -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 2
+
+$armPath = "C:\ProgramData\Adobe\ARM"
+
+if (Test-Path $armPath) {
+    # Удаление папок обновлений
+    Get-ChildItem -Path $armPath -Filter "Reader_*" -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -Path $armPath -Filter "Acrobat_*" -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+    # Очистка цифровых подпапок самообновления 'S'
+    $sPath = Join-Path $armPath "S"
+    if (Test-Path $sPath) {
+        # Ищем только подпапки (например, 10018, 10100) и удаляем их целиком
+        Get-ChildItem -Path $sPath -Directory | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}</code></div>
+              <div class="cheat-desc">Удаление старых обновлений Adobe Reader (требуются права администратора).</div>
+            </div>
+			<div class="cheat-row">
+              <button type="button" class="cheat-insert-btn">⮕</button>
+              <div class="cheat-cmd"><code># Останавка службу обновлений Adobe
+Stop-Service -Name "AdobeARMservice" -Force -ErrorAction SilentlyContinue
+
+# Отключение типа запуска службы (чтобы она не стартовала снова)
+Set-Service -Name "AdobeARMservice" -StartupType Disabled -ErrorAction SilentlyContinue
+
+# Отключение задачи в планировщике Windows
+Get-ScheduledTask -TaskPath "\" -ErrorAction SilentlyContinue | 
+    Where-Object { $_.TaskName -like "*Adobe*" } | 
+    Disable-ScheduledTask -ErrorAction SilentlyContinue
+</code></div>
+              <div class="cheat-desc">Отключение обновлений Adobe Reader (требуются права администратора).</div>
+            </div>
             <div class="cheat-row">
               <button type="button" class="cheat-insert-btn">⮕</button>
               <div class="cheat-cmd"><code>$UserName = "User"
-                  $Passwd = "12345"
-
-                  $SecurePassword = ConvertTo-SecureString $Passwd -AsPlainText -Force
-                  Set-LocalUser -Name $UserName -Password $SecurePassword</code></div>
+			  $Passwd = "12345"
+			  $SecurePassword = ConvertTo-SecureString $Passwd -AsPlainText -Force
+			  Set-LocalUser -Name $UserName -Password $SecurePassword</code></div>
               <div class="cheat-desc">Смена пароля локальной учётной записи. Указать действующую учётную запись и новый пароль (требуются права администратора).</div>
             </div>
             <div class="cheat-row">

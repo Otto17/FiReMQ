@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	version = "09.03.26" // Текущая версия ServerUpdater в формате "дд.мм.гг"
+	version = "24.08.26" // Текущая версия ServerUpdater в формате "дд.мм.гг"
 
 	backupTimestampLayout = "02.01.06(в_15.04.05)" // Формат метки времени для резервной копии "дд.мм.гг(в_ЧЧ.ММ.СС)""
 	backupPatternPrefix   = "bak_"                 // Префикс
@@ -366,10 +366,10 @@ func runApplyChainFromManifest(dir, manifestPath, currentVersion, pidStr string)
 		}
 	}
 
-		// Запускает FiReMQ один раз после окончания всей цепочки
-		mustStartFiReMQ = false // FiReMQ будет запущен ниже
-		return startFiReMQ(exeFull)
-	}
+	// Запускает FiReMQ один раз после окончания всей цепочки
+	mustStartFiReMQ = false // FiReMQ будет запущен ниже
+	return startFiReMQ(exeFull)
+}
 
 // exeDir возвращает абсолютный путь к директории, где расположен апдейтер
 func exeDir() (string, error) {
