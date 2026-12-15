@@ -38,6 +38,8 @@ type User struct {
 	Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"` // Список групп для cmd/PowerShell (пустой = все группы)
 	Perm_InstallPrograms        bool     `json:"perm_install_programs"`         // Права на установку ПО через QUIC
 	Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`  // Список групп для установки ПО (пустой = все группы)
+	Perm_RemoteRDP              bool     `json:"perm_rdp"`                      // Права на RDP-подключение к клиентам
+	Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`               // Список групп для RDP (пустой = все группы)
 	Perm_SystemSettings         bool     `json:"perm_system_settings"`          // Права на системные настройки (обновление/откат OWASP CRS и FiReMQ, MQTT авторизация)
 }
 
@@ -193,8 +195,11 @@ func countFullPermissionAdmins() (int, error) {
 				// Полные права на установку ПО = флаг true И пустой список групп
 				hasInstallFullPerm := user.Perm_InstallPrograms && len(user.Perm_InstallProgramsGroups) == 0
 
+				// Полные права на RDP = флаг true И пустой список групп
+				hasRDPFullPerm := user.Perm_RemoteRDP && len(user.Perm_RemoteRDPGroups) == 0
+
 				// Считает только учётки с полными правами
-				if user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && user.Perm_SystemSettings {
+				if user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && hasRDPFullPerm && user.Perm_SystemSettings {
 					count++
 				}
 				return nil
@@ -222,9 +227,12 @@ func hasFullPermissions(user User) bool {
 	// Полные права на cmd/PowerShell = флаг true И пустой список групп
 	hasTerminalFullPerm := user.Perm_TerminalCommands && len(user.Perm_TerminalCommandsGroups) == 0
 
+	// Полные права на RDP = флаг true И пустой список групп
+	hasRDPFullPerm := user.Perm_RemoteRDP && len(user.Perm_RemoteRDPGroups) == 0
+
 	// Полные права на установку ПО = флаг true И пустой список групп
 	hasInstallFullPerm := user.Perm_InstallPrograms && len(user.Perm_InstallProgramsGroups) == 0
-	return user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && user.Perm_SystemSettings
+	return user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && hasRDPFullPerm && user.Perm_SystemSettings
 }
 
 // CanMoveToGroup проверяет, может ли пользователь перемещать клиентов в/из указанной группы
@@ -288,7 +296,6 @@ func CanTerminalCommandInGroup(user User, group string) bool {
 	return slices.Contains(user.Perm_TerminalCommandsGroups, group)
 }
 
-
 // CanInstallProgramInGroup проверяет, может ли пользователь устанавливать ПО клиентам в указанной группе
 func CanInstallProgramInGroup(user User, group string) bool {
 	// Если установка ПО полностью запрещена
@@ -301,4 +308,18 @@ func CanInstallProgramInGroup(user User, group string) bool {
 	}
 	// Проверяет, есть ли группа в списке разрешённых
 	return slices.Contains(user.Perm_InstallProgramsGroups, group)
+}
+
+// CanRDPInGroup проверяет, может ли пользователь подключаться по RDP к клиентам в указанной группе
+func CanRDPInGroup(user User, group string) bool {
+	// Если RDP-подключение полностью запрещено
+	if !user.Perm_RemoteRDP {
+		return false
+	}
+	// Если список групп пуст — разрешены все группы
+	if len(user.Perm_RemoteRDPGroups) == 0 {
+		return true
+	}
+	// Проверяет, есть ли группа в списке разрешённых
+	return slices.Contains(user.Perm_RemoteRDPGroups, group)
 }

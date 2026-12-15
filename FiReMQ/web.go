@@ -241,6 +241,7 @@ func StartWebServer(getWAF func() coraza.WAF) {
 	protectedMux.HandleFunc("/update-move-clients-groups", protection.RateLimitMiddleware(rate.Every(1*time.Second), 5)(UpdateMoveClientsGroupsHandler))           // POST команда для изменения списка разрешённых групп для перемещения (1 запрос каждую секунду = 60 запросов в минуту, до 5 подряд)
 	protectedMux.HandleFunc("/update-terminal-commands-groups", protection.RateLimitMiddleware(rate.Every(1*time.Second), 5)(UpdateTerminalCommandsGroupsHandler)) // POST команда для изменения списка разрешённых групп для cmd/PowerShell команд (1 запрос каждую секунду = 60 запросов в минуту, до 5 подряд)
 	protectedMux.HandleFunc("/update-install-programs-groups", protection.RateLimitMiddleware(rate.Every(1*time.Second), 5)(UpdateInstallProgramsGroupsHandler))   // POST команда для изменения списка разрешённых групп для установки ПО через QUIC (1 запрос каждую секунду = 60 запросов в минуту, до 5 подряд)
+	protectedMux.HandleFunc("/update-rdp-groups", protection.RateLimitMiddleware(rate.Every(1*time.Second), 5)(UpdateRDPGroupsHandler))                            // POST команда для изменения списка разрешённых групп для RDP-подключения (1 запрос каждую секунду = 60 запросов в минуту, до 5 подряд)
 
 	// Маршруты MQTT сервера
 	protectedMux.HandleFunc("/get-accounts-mqtt", mqtt_server.GetAccountsHandler)                                                                      // GET команда для получения данных учетных записей
@@ -300,6 +301,11 @@ func StartWebServer(getWAF func() coraza.WAF) {
 	// Маршруты для проверки обновлений клиентов (FiReAgent)
 	protectedMux.HandleFunc("/get-update-clients", update_client.GetUpdateClientsHandler)                                                             // GET команда для получения списка всех клиентов с версиями модулей и датой последней проверки обновлений
 	protectedMux.HandleFunc("/send-update-check", protection.RateLimitMiddleware(rate.Every(8*time.Second), 1)(update_client.SendCheckUpdateHandler)) // POST команда для отправки принудительной проверки обновлений всем онлайн-клиентам (1 запрос каждые 8 секунд = 7 запросов в минуту)
+
+	// Маршруты для RDP-подключения
+	protectedMux.HandleFunc("/start-rdp-session", protection.RateLimitMiddleware(rate.Every(2*time.Second), 2)(StartRDPSessionHandler))           // POST команда для создания RDP-туннеля (1 запрос каждые 2 секунды = 30 запросов в минуту, до 2 подряд)
+	protectedMux.HandleFunc("/rdp-session-status", protection.RateLimitMiddleware(rate.Every(250*time.Millisecond), 10)(RDPSessionStatusHandler)) // GET команда для опроса состояния RDP-сессии
+	protectedMux.HandleFunc("/download-rdp-helper", protection.RateLimitMiddleware(rate.Every(3*time.Second), 2)(DownloadRDPHelperHandler))       // GET команда для скачивания FiReRDPHelper.exe
 
 	/* * * * * * * * * * * * * * * * * * * * * */
 	// ДЛЯ ТЕСТА!!! Временный обход проверок Coraza WAF для тестирования запроса с пропуском CSRF

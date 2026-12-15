@@ -178,6 +178,11 @@
               <span class="permission-label">Разрешить установку ПО</span>
             </label>
             <label class="permission-checkbox">
+			  <input type="checkbox" id="permRDP">
+			  <span class="checkmark"></span>
+			  <span class="permission-label">Разрешить RDP-подключение к клиентам</span>
+            </label>
+            <label class="permission-checkbox">
               <input type="checkbox" id="permSystemSettings">
               <span class="checkmark"></span>
               <span class="permission-label">Разрешить системные настройки</span>
@@ -229,7 +234,7 @@
   <div class="modal-window-content mqtt-auth-content">
     <span class="close-mqtt" id="closeMqttAuthModal">&times;</span>
     <h2>MQTT Авторизация</h2>
-    <form id="mqttAuthForm" onsubmit="return false;">
+    <form id="mqttAuthForm">
       <!-- Поле только для чтения с username из приоритета 0 -->
       <span>Текущий логин:</span>
       <input type="text" id="currentMqttUsername" name="currentMqttUsername" readonly>
@@ -1066,6 +1071,7 @@ Get-ScheduledTask -TaskPath "\" -ErrorAction SilentlyContinue |
         <li id="moveClient" class="context-menu-item"><img src="../icon/Move.svg" alt="Переместить в..." class="context-menu-icon"><span>Переместить в...</span></li>
         <li id="informLiteClient" class="context-menu-item"><img src="../icon/Info_Lite.svg" alt="Информация Lite" class="context-menu-icon"><span>Информация Lite (F1)</span></li>
         <li id="informAidaClient" class="context-menu-item"><img src="../icon/Info_Aida64.svg" alt="Информация Aida64" class="context-menu-icon"><span>Информация Aida64 (F4)</span></li>
+		<li id="rdpConnectItem" class="context-menu-item hidden"><img src="../icon/RDP.svg" alt="Подключиться по RDP" class="context-menu-icon"><span>Подключиться по RDP</span></li>
         <li id="installProgramItem" class="context-menu-item hidden"><img src="../icon/SoftInstal.svg" alt="Установка ПО" class="context-menu-icon"><span>Установка ПО</span></li>
         <li id="runCommandItem" class="context-menu-item hidden"><img src="../icon/Terminal.svg" alt="Выполнить cmd / PowerShell" class="context-menu-icon"><span>Выполнить cmd / PowerShell</span></li>
         <li id="moveClientCheckedItem" class="context-menu-item hidden"><img src="../icon/MoveAll.svg" alt="Переместить выделенных" class="context-menu-icon"><span>Переместить выделенных</span></li>
@@ -1086,6 +1092,7 @@ Get-ScheduledTask -TaskPath "\" -ErrorAction SilentlyContinue |
   <script src="js/modal.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/clients.js"></script>
+  <script src="js/rdp.js"></script>
   <script src="js/groups.js"></script>
   <script src="js/push.js"></script>
 </body>

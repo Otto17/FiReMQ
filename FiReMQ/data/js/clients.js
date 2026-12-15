@@ -79,6 +79,7 @@ function showContextMenu(event, clientID) {
   const installProgramItem = document.getElementById("installProgramItem");
   const informLiteClientItem = document.getElementById("informLiteClient");
   const informAidaClientItem = document.getElementById("informAidaClient");
+  const rdpItem = document.getElementById("rdpConnectItem");
 
   // Отображает только один из пунктов "Удалить" или "Удалить выделенных"
   if (deleteItem && deleteCheckedItem) {
@@ -101,6 +102,12 @@ function showContextMenu(event, clientID) {
   // Отображает или скрывает "Переименовать (F2)"
   if (renameItem) {
     renameItem.classList.toggle("hidden", hasCheckedClients());
+  }
+
+  // Отображает "Подключиться по RDP" только для одного клиента в онлайне
+  if (rdpItem) {
+    const statusText = row ? (row.querySelector(".status-text")?.textContent || "").trim() : "";
+    rdpItem.classList.toggle("hidden", hasCheckedClients() || statusText !== "On");
   }
 
   // Отображает или скрывает "Снять все '✓'"
@@ -362,7 +369,7 @@ function sortTable(field, forceDirectionChange = true) {
     if (field === "status") {
       return dir * (valA - valB);
     } else if (field === "timestamp") {
-      // null (если не распар��илось) отправляет вниз при возрастании
+      // null (если не распарcилось) отправляет вниз при возрастании
       if (!valA && !valB) return 0;
       if (!valA) return dir;
       if (!valB) return -dir;

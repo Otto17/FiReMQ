@@ -98,6 +98,8 @@ func createDefaultUser() {
 		Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"` // Список групп для cmd/PowerShell (пустой = все группы)
 		Perm_InstallPrograms        bool     `json:"perm_install_programs"`         // Права на установку ПО через QUIC
 		Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`  // Список групп для установки ПО (пустой = все группы)
+		Perm_RemoteRDP              bool     `json:"perm_rdp"`                      // Права на RDP-подключение
+		Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`               // Список групп для RDP (пустой = все группы)
 		Perm_SystemSettings         bool     `json:"perm_system_settings"`          // Права на системные настройки (обновление/откат OWASP CRS и FiReMQ, MQTT авторизация)
 	}{
 		Auth_Name:                   "Учётка по умолчанию (УДАЛИТЕ ЕЁ!)",
@@ -166,6 +168,8 @@ func hasAnyFullPermissionAdmin() bool {
 					Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"`
 					Perm_InstallPrograms        bool     `json:"perm_install_programs"`
 					Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`
+					Perm_RemoteRDP              bool     `json:"perm_rdp"`
+					Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`
 					Perm_SystemSettings         bool     `json:"perm_system_settings"`
 				}
 				if err := json.Unmarshal(val, &user); err != nil {
@@ -187,8 +191,11 @@ func hasAnyFullPermissionAdmin() bool {
 				// Полные права на установку ПО = флаг true И пустой список групп
 				hasInstallFullPerm := user.Perm_InstallPrograms && len(user.Perm_InstallProgramsGroups) == 0
 
+				// Полные права на RDP = флаг true И пустой список групп
+				hasRDPFullPerm := user.Perm_RemoteRDP && len(user.Perm_RemoteRDPGroups) == 0
+
 				// Проверяет наличие всех разрешений
-				if user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && user.Perm_SystemSettings {
+				if user.Perm_Create && user.Perm_Update && user.Perm_Delete && hasRenameFullPerm && hasDeleteFullPerm && hasMoveFullPerm && user.Perm_UninstallAgents && hasTerminalFullPerm && hasInstallFullPerm && hasRDPFullPerm && user.Perm_SystemSettings {
 					found = true
 				}
 				return nil
@@ -257,6 +264,8 @@ func createTransitionalAdmin() {
 		Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"` // Список групп для cmd/PowerShell (пустой = все группы)
 		Perm_InstallPrograms        bool     `json:"perm_install_programs"`         // Права на установку ПО через QUIC
 		Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`  // Список групп для установки ПО (пустой = все группы)
+		Perm_RemoteRDP              bool     `json:"perm_rdp"`                      // Права на RDP-подключение
+		Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`               // Список групп для RDP (пустой = все группы)
 		Perm_SystemSettings         bool     `json:"perm_system_settings"`          // Права на системные настройки (обновление/откат OWASP CRS и FiReMQ, MQTT авторизация)
 	}{
 		Auth_Name:                   fmt.Sprintf("ПЕРЕХОДНАЯ УЧЁТКА! Пароль: %s", password),
@@ -278,6 +287,8 @@ func createTransitionalAdmin() {
 		Perm_TerminalCommandsGroups: []string{},
 		Perm_InstallPrograms:        true,
 		Perm_InstallProgramsGroups:  []string{},
+		Perm_RemoteRDP:              true,
+		Perm_RemoteRDPGroups:        []string{},
 		Perm_SystemSettings:         true,
 	}
 

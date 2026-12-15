@@ -243,7 +243,7 @@ func StartQUICServer(ctx context.Context) {
 		Certificates: []tls.Certificate{cert},
 		ClientAuth:   tls.RequireAndVerifyClientCert,
 		ClientCAs:    clientCAPool,
-		NextProtos:   []string{"quic-file-transfer"},
+		NextProtos:   []string{"quic-file-transfer", rdpALPN},
 	}
 
 	// Инициализирут менеджер доступа
@@ -259,6 +259,12 @@ func StartQUICServer(ctx context.Context) {
 
 // HandleQUICConnection обрабатывает входящее QUIC-соединение
 func handleQUICConnection(conn *quic.Conn) {
+	// RDP-туннель обрабатывается отдельно (другой ALPN)
+	if conn.ConnectionState().TLS.NegotiatedProtocol == rdpALPN {
+		handleRDPConnection(conn)
+		return
+	}
+
 	var mqttID string
 	var shouldDeleteSession bool = true
 	defer func() {
@@ -542,9 +548,13 @@ func (m *quicAccessManager) cancelCloseTimerLocked() {
 // Open инициализирует QUIC-сервер и начинает принимать соединения
 func (m *quicAccessManager) open(why string) {
 	// Открытие порта, только, если есть незавершённые задачи и хотя бы один клиент онлайн
-	ready, err := hasReadyQUICTasks()
-	if err != nil {
-		logging.LogError("QUIC: Ошибка проверки готовности к открытию порта: %v", err)
+	ready := rdpActiveCount.Load() > 0 // Активная RDP-сессия открывает порт независимо от задач установки ПО
+	if !ready {
+		var err error
+		ready, err = hasReadyQUICTasks()
+		if err != nil {
+			logging.LogError("QUIC: Ошибка проверки готовности к открытию порта: %v", err)
+		}
 	}
 	if !ready {
 		// log.Printf("QUIC: не открывает порт — нет онлайн клиентов с незавершёнными задачами (%s)", why) // ДЛЯ ОТЛАДКИ
@@ -611,6 +621,10 @@ func (m *quicAccessManager) acceptLoop() {
 
 // Close безопасно останавливает QUIC-сервер и освобождает ресурсы
 func (m *quicAccessManager) close(why string) {
+	// Пока есть RDP-сессии, порт не закрывается (кроме остановки сервера по ctx)
+	if rdpActiveCount.Load() > 0 && m.ctx != nil && m.ctx.Err() == nil {
+		return
+	}
 	m.mu.Lock()
 	if !m.isOpen {
 		m.cancelCloseTimerLocked()

@@ -4,7 +4,7 @@
 package update
 
 // Текущая версия FiReMQ в формате: "дд.мм.гг"
-const CurrentVersion = "24.08.26"
+const CurrentVersion = "15.12.26"
 
 // Имя исполняемого файла FiReMQ
 const exeName = "FiReMQ"

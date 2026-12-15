@@ -38,6 +38,8 @@ type SafeUser struct {
 	Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"` // Список групп для cmd/PowerShell (пустой = все группы)
 	Perm_InstallPrograms        bool     `json:"perm_install_programs"`         // Права на установку ПО через QUIC
 	Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`  // Список групп для установки ПО (пустой = все группы)
+	Perm_RemoteRDP              bool     `json:"perm_rdp"`                      // Права на RDP-подключение
+	Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`               // Список групп для RDP (пустой = все группы)
 	Perm_SystemSettings         bool     `json:"perm_system_settings"`          // Права на системные настройки (обновление/откат OWASP CRS и FiReMQ, MQTT авторизация)
 }
 
@@ -66,6 +68,8 @@ func AddAdminHandler(w http.ResponseWriter, r *http.Request) {
 		Perm_TerminalCommandsGroups []string `json:"perm_terminal_commands_groups"` // Список групп для cmd/PowerShell (пустой = все группы)
 		Perm_InstallPrograms        *bool    `json:"perm_install_programs"`         // Права на установку ПО через QUIC
 		Perm_InstallProgramsGroups  []string `json:"perm_install_programs_groups"`  // Список групп для установки ПО (пустой = все группы)
+		Perm_RemoteRDP              *bool    `json:"perm_rdp"`                      // Права на RDP-подключение
+		Perm_RemoteRDPGroups        []string `json:"perm_rdp_groups"`               // Список групп для RDP (пустой = все группы)
 		Perm_SystemSettings         *bool    `json:"perm_system_settings"`          // Права на системные настройки (обновление/откат OWASP CRS и FiReMQ, MQTT авторизация)
 	}
 
@@ -94,7 +98,7 @@ func AddAdminHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Проверяет обязательное наличие всех параметров разрешений
-	if newUser.Perm_Create == nil || newUser.Perm_Update == nil || newUser.Perm_Delete == nil || newUser.Perm_RenameClients == nil || newUser.Perm_DeleteClients == nil || newUser.Perm_MoveClients == nil || newUser.Perm_UninstallAgents == nil || newUser.Perm_TerminalCommands == nil || newUser.Perm_InstallPrograms == nil || newUser.Perm_SystemSettings == nil {
+	if newUser.Perm_Create == nil || newUser.Perm_Update == nil || newUser.Perm_Delete == nil || newUser.Perm_RenameClients == nil || newUser.Perm_DeleteClients == nil || newUser.Perm_MoveClients == nil || newUser.Perm_UninstallAgents == nil || newUser.Perm_TerminalCommands == nil || newUser.Perm_InstallPrograms == nil || newUser.Perm_RemoteRDP == nil || newUser.Perm_SystemSettings == nil {
 		http.Error(w, "Необходимо указать все параметры разрешений", http.StatusBadRequest)
 		return
 	}
@@ -178,6 +182,8 @@ func AddAdminHandler(w http.ResponseWriter, r *http.Request) {
 		Perm_TerminalCommandsGroups: newUser.Perm_TerminalCommandsGroups,
 		Perm_InstallPrograms:        *newUser.Perm_InstallPrograms,
 		Perm_InstallProgramsGroups:  newUser.Perm_InstallProgramsGroups,
+		Perm_RemoteRDP:              *newUser.Perm_RemoteRDP,
+		Perm_RemoteRDPGroups:        newUser.Perm_RemoteRDPGroups,
 		Perm_SystemSettings:         *newUser.Perm_SystemSettings,
 	}
 
@@ -247,8 +253,20 @@ func AddAdminHandler(w http.ResponseWriter, r *http.Request) {
 		installGroupsInfo = "запрещено"
 	}
 
-	logging.LogAction("Аккаунты: Админ \"%s\" (с именем: %s) добавил новую учётную запись: \"%s\" (с именем: %s, ПРАВА: создание уч. записей=%s, обновление уч. записей=%s, удаление уч. записей=%s, переименование клиентов=%s, удаление клиентов=%s, перемещение клиентов=%s, самоудаление FiReAgent=%s, отправка терминальных команд=%s, установка ПО=%s, системные настройки=%s)",
-		authInfo.Login, authInfo.Name, user.Auth_Login, user.Auth_Name, permText(user.Perm_Create), permText(user.Perm_Update), permText(user.Perm_Delete), renameGroupsInfo, deleteGroupsInfo, moveGroupsInfo, permText(user.Perm_UninstallAgents), terminalGroupsInfo, installGroupsInfo, permText(user.Perm_SystemSettings))
+	// Формирует строку с информацией о разрешённых группах для RDP-подключения
+	var rdpGroupsInfo string
+	if user.Perm_RemoteRDP {
+		if len(user.Perm_RemoteRDPGroups) == 0 {
+			rdpGroupsInfo = "все группы"
+		} else {
+			rdpGroupsInfo = fmt.Sprintf("группы: %v", user.Perm_RemoteRDPGroups)
+		}
+	} else {
+		rdpGroupsInfo = "запрещено"
+	}
+
+	logging.LogAction("Аккаунты: Админ \"%s\" (с именем: %s) добавил новую учётную запись: \"%s\" (с именем: %s, ПРАВА: создание уч. записей=%s, обновление уч. записей=%s, удаление уч. записей=%s, переименование клиентов=%s, удаление клиентов=%s, перемещение клиентов=%s, самоудаление FiReAgent=%s, отправка терминальных команд=%s, установка ПО=%s, RDP-подключение=%s, системные настройки=%s)",
+		authInfo.Login, authInfo.Name, user.Auth_Login, user.Auth_Name, permText(user.Perm_Create), permText(user.Perm_Update), permText(user.Perm_Delete), renameGroupsInfo, deleteGroupsInfo, moveGroupsInfo, permText(user.Perm_UninstallAgents), terminalGroupsInfo, installGroupsInfo, rdpGroupsInfo, permText(user.Perm_SystemSettings))
 	w.Write([]byte("Админ добавлен"))
 }
 
@@ -584,6 +602,8 @@ func GetAdminsNamesHandler(w http.ResponseWriter, r *http.Request) {
 					Perm_TerminalCommandsGroups: user.Perm_TerminalCommandsGroups,
 					Perm_InstallPrograms:        user.Perm_InstallPrograms,
 					Perm_InstallProgramsGroups:  user.Perm_InstallProgramsGroups,
+					Perm_RemoteRDP:              user.Perm_RemoteRDP,
+					Perm_RemoteRDPGroups:        user.Perm_RemoteRDPGroups,
 					Perm_SystemSettings:         user.Perm_SystemSettings,
 				})
 				return nil
@@ -696,6 +716,8 @@ func GetCurrentAdminPermissionsHandler(w http.ResponseWriter, r *http.Request) {
 		"perm_terminal_commands_groups": user.Perm_TerminalCommandsGroups,
 		"perm_install_programs":         user.Perm_InstallPrograms,
 		"perm_install_programs_groups":  user.Perm_InstallProgramsGroups,
+		"perm_rdp":                      user.Perm_RemoteRDP,
+		"perm_rdp_groups":               user.Perm_RemoteRDPGroups,
 		"perm_system_settings":          user.Perm_SystemSettings,
 	})
 }
@@ -746,7 +768,7 @@ func ToggleAdminPermissionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Проверяет корректность типа разрешения
-	validTypes := map[string]bool{"create": true, "update": true, "delete": true, "rename_clients": true, "delete_clients": true, "move_clients": true, "uninstall_agents": true, "terminal_commands": true, "install_programs": true, "system_settings": true}
+	validTypes := map[string]bool{"create": true, "update": true, "delete": true, "rename_clients": true, "delete_clients": true, "move_clients": true, "uninstall_agents": true, "terminal_commands": true, "install_programs": true, "rdp": true, "system_settings": true}
 	if !validTypes[request.PermissionType] {
 		http.Error(w, "Неверный тип разрешения", http.StatusBadRequest)
 		return
@@ -832,6 +854,14 @@ func ToggleAdminPermissionHandler(w http.ResponseWriter, r *http.Request) {
 		// При отключении права на установку ПО очищает список групп
 		if !request.NewValue {
 			targetAdmin.Perm_InstallProgramsGroups = []string{}
+		}
+	case "rdp":
+		permissionName = "RDP-подключение к клиентам"
+		oldValue = targetAdmin.Perm_RemoteRDP
+		targetAdmin.Perm_RemoteRDP = request.NewValue
+		// При отключении права на RDP очищает список групп
+		if !request.NewValue {
+			targetAdmin.Perm_RemoteRDPGroups = []string{}
 		}
 	case "system_settings":
 		permissionName = "системные настройки (обновление/откат, MQTT авторизация)"
@@ -1316,7 +1346,7 @@ func UpdateTerminalCommandsGroupsHandler(w http.ResponseWriter, r *http.Request)
 
 	// Сохраняет изменения
 	if err := saveAdmin(targetAdmin); err != nil {
-		logging.LogError("Ак��аунты: Ошибка сохранения списка групп для cmd/PowerShell %s: %v", decodedLogin, err)
+		logging.LogError("Аккаунты: Ошибка сохранения списка групп для cmd/PowerShell %s: %v", decodedLogin, err)
 		http.Error(w, "Ошибка сохранения разрешений", http.StatusInternalServerError)
 		return
 	}
@@ -1449,4 +1479,120 @@ func UpdateInstallProgramsGroupsHandler(w http.ResponseWriter, r *http.Request) 
 		authInfo.Login, authInfo.Name, decodedLogin, targetAdmin.Auth_Name, groupsInfo)
 
 	w.Write([]byte("Разрешённые группы для установки ПО обновлены"))
+}
+
+// UpdateRDPGroupsHandler обрабатывает запросы на изменение списка разрешённых групп для RDP-подключения
+func UpdateRDPGroupsHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Разрешены только POST запросы", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Получение информации об инициаторе (текущем админе)
+	authInfo, err := getAuthInfoFromRequest(r)
+	if err != nil {
+		http.Error(w, "Ошибка авторизации", http.StatusUnauthorized)
+		return
+	}
+
+	// Получает данные текущего админа для проверки прав
+	currentAdmin, err := GetAdminByLogin(authInfo.Login)
+	if err != nil {
+		http.Error(w, "Ошибка получения данных текущего админа", http.StatusInternalServerError)
+		return
+	}
+
+	// Проверяет, что текущий админ имеет полные права
+	if !hasFullPermissions(currentAdmin) {
+		http.Error(w, "Только администраторы с полными правами могут изменять разрешения", http.StatusForbidden)
+		return
+	}
+
+	var request struct {
+		Auth_Login     string   `json:"auth_login"`       // Логин изменяемого админа
+		AllowAllGroups bool     `json:"allow_all_groups"` // Разрешить все группы (true = полные права на RDP)
+		AllowedGroups  []string `json:"allowed_groups"`   // Список разрешённых групп (если не все)
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		http.Error(w, "Ошибка парсинга данных", http.StatusBadRequest)
+		return
+	}
+
+	// Декодирует логин
+	decodedLogin, err := url.QueryUnescape(request.Auth_Login)
+	if err != nil {
+		http.Error(w, "Ошибка декодирования логина", http.StatusBadRequest)
+		return
+	}
+
+	// Получает данные изменяемого админа
+	targetAdmin, err := GetAdminByLogin(decodedLogin)
+	if err != nil {
+		http.Error(w, "Учётная запись не найдена", http.StatusNotFound)
+		return
+	}
+
+	// Проверяет, не отбираются ли права у последнего админа с полными правами
+	wasFullPerm := hasFullPermissions(targetAdmin)
+
+	// Определяет, какие группы будут установлены
+	var newGroups []string
+	if request.AllowAllGroups {
+		newGroups = []string{} // Пустой список = все группы
+	} else {
+		newGroups = request.AllowedGroups
+	}
+
+	// Устанавливает новые значения для проверки
+	targetAdmin.Perm_RemoteRDPGroups = newGroups
+
+	// Устанавливает флаг RDP в зависимости от выбора
+	if len(newGroups) > 0 || request.AllowAllGroups {
+		targetAdmin.Perm_RemoteRDP = true
+	} else {
+		// Если список пуст и не все группы — запрещает RDP полностью
+		targetAdmin.Perm_RemoteRDP = false
+	}
+
+	// Проверяет, будут ли полные права после изменения
+	willHaveFullPerm := hasFullPermissions(targetAdmin)
+
+	// Если был с полными правами, а станет без — проверяет, не последний ли он
+	if wasFullPerm && !willHaveFullPerm {
+		fullPermCount, err := countFullPermissionAdmins()
+		if err != nil {
+			http.Error(w, "Ошибка проверки прав администраторов", http.StatusInternalServerError)
+			return
+		}
+		if fullPermCount <= 1 {
+			http.Error(w, "Нельзя ограничить права последней учётной записи с полными правами!", http.StatusForbidden)
+			return
+		}
+	}
+
+	// Обновляет дату изменения
+	now := time.Now()
+	targetAdmin.Auth_Date_Change = fmt.Sprintf("%02d.%02d.%02d(%02d:%02d)",
+		now.Day(), now.Month(), now.Year()%100, now.Hour(), now.Minute())
+
+	// Сохраняет изменения
+	if err := saveAdmin(targetAdmin); err != nil {
+		logging.LogError("Аккаунты: Ошибка сохранения списка групп для RDP %s: %v", decodedLogin, err)
+		http.Error(w, "Ошибка сохранения разрешений", http.StatusInternalServerError)
+		return
+	}
+
+	// Формирует сообщение для лога
+	var groupsInfo string
+	if request.AllowAllGroups || len(newGroups) == 0 {
+		groupsInfo = "все группы"
+	} else {
+		groupsInfo = fmt.Sprintf("группы: %v", newGroups)
+	}
+
+	logging.LogAction("Аккаунты: Админ \"%s\" (с именем: %s) изменил разрешённые группы для RDP-подключения учётной записи \"%s\" (с именем: %s) на: %s",
+		authInfo.Login, authInfo.Name, decodedLogin, targetAdmin.Auth_Name, groupsInfo)
+
+	w.Write([]byte("Разрешённые группы для RDP обновлены"))
 }

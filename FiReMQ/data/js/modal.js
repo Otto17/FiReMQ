@@ -1067,6 +1067,36 @@ function loadAccounts() {
         }
         installProgramsIcon.className = "permission-icon";
         installProgramsWrapper.appendChild(installProgramsIcon);
+		
+		// Обёртка для иконки RDP-подключения с подсказкой
+		const rdpWrapper = document.createElement("span");
+		rdpWrapper.className = "permission-icon-wrapper";
+
+		// Формирует подсказку с учётом разрешённых групп для RDP
+		let rdpTooltip;
+		if (!user.perm_rdp) {
+		  rdpTooltip = "RDP-подключение к клиентам запрещено";
+		} else if (!user.perm_rdp_groups || user.perm_rdp_groups.length === 0) {
+		  rdpTooltip = "RDP-подключение к клиентам разрешено (все группы)";
+		} else {
+		  rdpTooltip = `RDP-подключение к клиентам разрешено (группы: ${user.perm_rdp_groups.join(", ")})`;
+		}
+		rdpWrapper.setAttribute("data-tooltip", rdpTooltip);
+
+		const rdpIcon = document.createElement("img");
+		// Определяет иконку для RDP: OFF/HALF/ON
+		if (!user.perm_rdp) {
+		  rdpIcon.src = "../icon/Permission_RDP_OFF.svg";
+		  rdpIcon.alt = "RDP-подключение запрещено";
+		} else if (user.perm_rdp_groups && user.perm_rdp_groups.length > 0) {
+		  rdpIcon.src = "../icon/Permission_RDP_HALF.svg";
+		  rdpIcon.alt = "RDP-подключение разрешено (частично)";
+		} else {
+		  rdpIcon.src = "../icon/Permission_RDP_ON.svg";
+		  rdpIcon.alt = "RDP-подключение разрешено (все группы)";
+		}
+		rdpIcon.className = "permission-icon";
+		rdpWrapper.appendChild(rdpIcon);
 
         // Обёртка для иконки системных настроек с подсказкой
         const systemSettingsWrapper = document.createElement("span");
@@ -1090,6 +1120,7 @@ function loadAccounts() {
         uninstallAgentsWrapper.addEventListener('mouseenter', adjustTooltipPosition);
         terminalCommandsWrapper.addEventListener('mouseenter', adjustTooltipPosition);
         installProgramsWrapper.addEventListener('mouseenter', adjustTooltipPosition);
+		rdpWrapper.addEventListener('mouseenter', adjustTooltipPosition);
 
         // Добавляет обработчики клика для изменения разрешений
         createWrapper.addEventListener('click', () => {
@@ -1124,6 +1155,10 @@ function loadAccounts() {
           // Открывает модальное окно выбора групп для установки ПО
           openGroupsSelectModal('existing', 'install', encodedLogin, user.auth_name, user.perm_install_programs, user.perm_install_programs_groups || []);
         });
+		rdpWrapper.addEventListener('click', () => {
+		  // Открывает модальное окно выбора групп для RDP-подключения
+		  openGroupsSelectModal('existing', 'rdp', encodedLogin, user.auth_name, user.perm_rdp, user.perm_rdp_groups || []);
+		});
         systemSettingsWrapper.addEventListener('click', () => {
           showPermissionConfirmModal(encodedLogin, user.auth_name, 'system_settings', !user.perm_system_settings);
         });
@@ -1138,6 +1173,7 @@ function loadAccounts() {
         uninstallAgentsWrapper.style.cursor = 'pointer';
         terminalCommandsWrapper.style.cursor = 'pointer';
         installProgramsWrapper.style.cursor = 'pointer';
+		rdpWrapper.style.cursor = 'pointer';
         systemSettingsWrapper.style.cursor = 'pointer';
 
         // Добавляет обёртки с иконками в контейнер
@@ -1150,6 +1186,7 @@ function loadAccounts() {
         permissionsIcons.appendChild(uninstallAgentsWrapper);
         permissionsIcons.appendChild(terminalCommandsWrapper);
         permissionsIcons.appendChild(installProgramsWrapper);
+		permissionsIcons.appendChild(rdpWrapper);
         permissionsIcons.appendChild(systemSettingsWrapper);
 
         // Информация о датах
@@ -1404,6 +1441,10 @@ document.getElementById("addUserForm").addEventListener("submit", function(event
   const permInstallPrograms = permInstallProgramsCheckbox.checked;
   const permInstallProgramsGroups = permInstallProgramsCheckbox.dataset.allowedGroups ?
     JSON.parse(permInstallProgramsCheckbox.dataset.allowedGroups) : [];
+  const permRDPCheckbox = document.getElementById("permRDP");
+  const permRDP = permRDPCheckbox.checked;
+  const permRDPGroups = permRDPCheckbox.dataset.allowedGroups ?
+    JSON.parse(permRDPCheckbox.dataset.allowedGroups) : [];
   const permSystemSettings = document.getElementById("permSystemSettings").checked;
 
   // Проверка на пустые поля
@@ -1446,6 +1487,8 @@ document.getElementById("addUserForm").addEventListener("submit", function(event
     perm_terminal_commands_groups: permTerminalCommandsGroups,
     perm_install_programs: permInstallPrograms,
     perm_install_programs_groups: permInstallProgramsGroups,
+	perm_rdp: permRDP,
+	perm_rdp_groups: permRDPGroups,
     perm_system_settings: permSystemSettings,
   };
 
@@ -1504,6 +1547,14 @@ document.getElementById("addUserForm").addEventListener("submit", function(event
         const installIndicator = permInstallProgramsCheckbox.parentElement.querySelector('.groups-indicator');
         if (installIndicator) installIndicator.remove();
       }
+	  
+	  // Сбрасывает данные о группах RDP-подключения
+	  const permRDPCheckbox = document.getElementById("permRDP");
+	  if (permRDPCheckbox) {
+		permRDPCheckbox.dataset.allowedGroups = '[]';
+		const rdpIndicator = permRDPCheckbox.parentElement.querySelector('.groups-indicator');
+		if (rdpIndicator) rdpIndicator.remove();
+		}
     })
     .catch(errorMessage => {
       showPush(errorMessage, "#ff4081"); // Розовый
@@ -1613,6 +1664,20 @@ document.addEventListener("DOMContentLoaded", function() {
       const currentGroups = permInstallProgramsCheckbox.dataset.allowedGroups ?
         JSON.parse(permInstallProgramsCheckbox.dataset.allowedGroups) : [];
       openGroupsSelectModal('new', 'install', null, null, currentChecked, currentGroups);
+    });
+  }
+  
+  // Обработчик клика на чекбокс RDP-подключения для новой учётки
+  const permRDPCheckbox = document.getElementById("permRDP");
+  if (permRDPCheckbox) {
+    permRDPCheckbox.addEventListener("click", function(e) {
+      // Предотвращает стандартное поведение чекбокса
+      e.preventDefault();
+      // Открывает модальное окно выбора групп
+      const currentChecked = permRDPCheckbox.checked;
+      const currentGroups = permRDPCheckbox.dataset.allowedGroups ?
+        JSON.parse(permRDPCheckbox.dataset.allowedGroups) : [];
+      openGroupsSelectModal('new', 'rdp', null, null, currentChecked, currentGroups);
     });
   }
 
@@ -1811,6 +1876,12 @@ const groupsSelectConfig = {
     description: 'Выберите группы, в которых разрешена установка ПО клиентам, без выбора — установка запрещена.',
     checkboxId: 'permInstallPrograms',
     endpoint: '/update-install-programs-groups'
+  },
+  rdp: {
+	title: 'Разрешённые группы для RDP',
+	description: 'Выберите группы, в которых разрешено подключаться по RDP к клиентам, без выбора — RDP-подключение запрещено.',
+	checkboxId: 'permRDP',
+	endpoint: '/update-rdp-groups'
   }
 };
 
@@ -2358,9 +2429,11 @@ function resetSaveMqttButtonState() {
 document.getElementById('toggleMqttPasswordButton')?.addEventListener('click', toggleMqttPasswordVisibility);
 
 // Привязка событий к элементам модального окна MQTT
+document.getElementById("mqttAuthForm").addEventListener("submit", (e) => e.preventDefault());
 document.getElementById("closeMqttAuthModal").addEventListener("click", closeMqttAuthModal);
 document.getElementById("saveMqttAuth").addEventListener("click", toggleSaveButtonState);
 document.getElementById("saveMqttAuth").addEventListener("contextmenu", handleMqttSaveContextMenu);
+
 
 // Привязка события к пункту меню "MQTT авторизация"
 document.getElementById("accountsMQTT").addEventListener("click", showMqttAuthModal);
