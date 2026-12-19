@@ -15,8 +15,9 @@ import (
 
 	"FiReMQ/logging"     // Локальный пакет с логированием в HTML файл
 	"FiReMQ/mqtt_client" // Локальный пакет MQTT клиента AutoPaho
-	"FiReMQ/pathsOS"     // Локальный пакет с путями для разных платформ
-	"FiReMQ/protection"  // Локальный пакет с функциями базовой защиты
+	"FiReMQ/mqtt_server"
+	"FiReMQ/pathsOS"    // Локальный пакет с путями для разных платформ
+	"FiReMQ/protection" // Локальный пакет с функциями базовой защиты
 )
 
 // serverIPv4FromRequest возвращает IPv4 сервера, по которому админ открыл WEB-админку
@@ -91,6 +92,11 @@ func StartRDPSessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if !online {
 		sendErrorResponse(w, http.StatusConflict, "Клиент офлайн, RDP-подключение невозможно")
+		return
+	}
+	// Дополнительно проверяет реальное MQTT-подключение (статус в БД может отставать после перезапуска сервера)
+	if _, connected := mqtt_server.Server.Clients.Get(req.ClientID); !connected {
+		sendErrorResponse(w, http.StatusConflict, "Клиент ещё не подключился к MQTT-серверу, подождите немного и повторите")
 		return
 	}
 

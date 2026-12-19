@@ -23,7 +23,7 @@ import (
 const (
 	rdpALPN      = "quic-rdp-tunnel"
 	rdpAgentWait = 30 * time.Second // Ожидание подключения агента по QUIC
-	rdpAdminWait = 30 * time.Second // Ожидание подключения mstsc.exe после готовности агента
+	rdpAdminWait = 90 * time.Second // Ожидание подключения mstsc.exe после готовности агента
 	rdpPortMin   = 33890            // Диапазон временных TCP-портов (откройте его в firewall сервера для LAN)
 	rdpPortMax   = 33990
 
@@ -246,11 +246,17 @@ func (s *rdpSession) run() {
 	case c := <-connCh:
 		_ = s.ln.Close() // Порт закрыт: больше ни одного соединения
 		s.state.Store(rdpStateConnected)
+		// Сигнал агенту: админ подключился, можно открывать локальный RDP
+		if _, err := stream.Write([]byte{1}); err != nil {
+			c.Close()
+			s.finish("Ошибка отправки сигнала старта агенту: " + err.Error())
+			return
+		}
 		logging.LogSystem("RDP: Админ \"%s\" подключился к клиенту %s через туннель", s.adminLogin, s.clientID)
 		pipeRDP(c, stream)
 		s.finish("")
 	case <-time.After(rdpAdminWait):
-		s.finish("Администратор не подключился к временному порту за 30 секунд")
+		s.finish("Администратор не подключился к временному порту за 90 секунд")
 	case <-s.done:
 	}
 }
