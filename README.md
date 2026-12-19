@@ -312,13 +312,9 @@ _**СКРИПТЫ ДЛЯ УПРОЩЕНИЯ АВТОМАТИЗАЦИИ (в па�
 **Наглядное древо FiReMQ в Linux:**
 
 📁 **/**
-
 * 📁 **etc**
-
   * 📁 **firemq**
-
     * 📁 **certs**
-
       * 📄 client-cacert.pem
       * 📄 client-cert.pem
       * 📄 client-key.pem
@@ -327,71 +323,55 @@ _**СКРИПТЫ ДЛЯ УПРОЩЕНИЯ АВТОМАТИЗАЦИИ (в па�
       * 📄 server-key.pem
 
     * 📁 **config**
-
       * 📄 chacha20_key
-
       * 📄 coraza.conf
-
       * 📄 crs-setup.conf
-
       * 📄 mqtt_config.json
+      * 📄 server.conf
 
       * 📁 **rules**
-
         * 📄 asp-dotnet-errors.data
         * 📄 iis-errors.data
         * 📄 REQUEST-901-INITIALIZATION.conf
         * 📄 REQUEST-905-COMMON-EXCEPTIONS.conf
         * …
 
-      * 📄 server.conf
-
 * 📁 **opt**
-
   * 📁 **firemq**
-
     * 📄 FiReMQ
     * 📄 ServerUpdater
 
 * 📁 **usr**
-
   * 📁 **local**
-
     * 📁 **share**
-
       * 📁 **firemq**
-
         * 📁 **7z**
-
           * 📄 7zzs
           * 📄 License Linux '7zzs'.txt
 
         * 📁 **data**
-
           * 📄 auth.html
+          * 📄 favicon.ico
+          * 📄 index.html
 
           * 📁 **css**
-
             * 📄 auth.css
             * 📄 clients.css
             * 📄 groups.css
             * 📄 info-viewer.css
             * …
-
-          * 📄 favicon.ico
+       
+          * 📁 **download**
+            * 📄 FiReRDPHelper.exe
 
           * 📁 **icon**
-
             * 📄 AccountsAdmin.svg
             * 📄 CheckMark.svg
             * 📄 Del_FiReAgent.svg
             * 📄 Delete.svg
             * …
 
-          * 📄 index.html
-
           * 📁 **js**
-
             * 📄 auth.js
             * 📄 clients.js
             * 📄 csrf.js
@@ -399,24 +379,16 @@ _**СКРИПТЫ ДЛЯ УПРОЩЕНИЯ АВТОМАТИЗАЦИИ (в па�
             * …
 
 * 📁 **var**
-
   * 📁 **backups**
-
     * 📁 **firemq**
-
       * 📁 **Backup**
-
         * 📄 bak_05.10.25(в_16.34.03)\_OWASP_CRS_4.18.0.7z
         * 📄 bak_20.10.25(в_18.57.21)\_ver=17.09.25_FiReMQ.zip
 
   * 📁 **lib**
-
     * 📁 **firemq**
-
       * 📁 **db**
-
         * 📁 **FiReMQ_DB**
-
           * 📄 000733.sst
           * 📄 000734.sst
           * 📄 001202.vlog
@@ -429,7 +401,6 @@ _**СКРИПТЫ ДЛЯ УПРОЩЕНИЯ АВТОМАТИЗАЦИИ (в па�
         * 📄 Test.exe
 
       * 📁 **Info_files**
-
         * 📄 Aida_000714-TEST_268859b.html.xz
         * 📄 Lite_000714-TEST_268859b.html.xz
 
